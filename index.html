@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رصد منازل القمر</title>
+<style>
+body{background:#0b1020;color:#e8ecff;font-family:system-ui;padding:14px;max-width:720px;margin:auto}
+.card{background:#151b33;border-radius:14px;padding:14px;margin:10px 0;border:1px solid #2a3560}
+h1{text-align:center}h3{color:#ffd166;margin:0 0 8px}
+.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #2a3560}
+b{color:#fff}.small{font-size:12px;color:#9aa3c7;text-align:center}
+button{background:#ffd166;border:0;padding:10px 16px;border-radius:10px;font-weight:700;width:100%}
+</style>
+</head>
+<body>
+<h1>🌙 رصد منازل القمر</h1>
+<div class="small">نفس معادلات الكود الأصلي - Meeus + نجوم حقيقية</div>
+<button onclick="run()">🔄 تحديث الآن</button>
+<div id="out"></div>
+<script>
+let LAT=30.0444,LON=31.2357,CITY="القاهرة (افتراضي)";
+const S={"alf Ari":[31.79,23.46],"eps Ari":[44.80,21.34],"M 45":[56.60,24.11],"alf Tau":[68.98,16.50],"lam Ori":[83.78,9.93],"gam Gem":[99.42,16.39],"alf CMi":[114.82,5.22],"M 44":[130.05,19.62],"kap Cnc":[136.93,10.66],"zet Leo":[154.17,23.41],"del Leo":[168.52,20.52],"bet Leo":[177.26,14.57],"bet Vir":[177.67,1.76],"alf Vir":[201.29,-11.16],"iot Vir":[214.00,-6.00],"alf2 Lib":[222.71,-16.04],"bet1 Sco":[241.35,-19.80],"alf Sco":[247.35,-26.43],"lam Sco":[263.40,-37.10],"gam2 Sgr":[271.45,-30.42],"pi Sgr":[287.44,-21.02],"alf1 Cap":[304.41,-12.50],"nu Aqr":[317.39,-11.37],"bet Aqr":[322.88,-5.57],"gam Aqr":[335.41,-1.38],"alf Peg":[346.19,15.20],"gam Peg":[3.30,15.18],"bet And":[17.43,35.62]};
+const M=[["الشرطان","alf Ari"],["البطين","eps Ari"],["الثريا","M 45"],["الدبران","alf Tau"],["الهقعة","lam Ori"],["الهنعة","gam Gem"],["الذراع","alf CMi"],["النثرة","M 44"],["الطرف","kap Cnc"],["الجبهة","zet Leo"],["الزبرة","del Leo"],["الصرفة","bet Leo"],["العواء","bet Vir"],["السماك","alf Vir"],["الغفر","iot Vir"],["الزبانى","alf2 Lib"],["الإكليل","bet1 Sco"],["القلب","alf Sco"],["الشولة","lam Sco"],["النعائم","gam2 Sgr"],["البلدة","pi Sgr"],["سعد الذابح","alf1 Cap"],["سعد بلع","nu Aqr"],["سعد السعود","bet Aqr"],["سعد الأخبية","gam Aqr"],["الفرغ المقدم","alf Peg"],["الفرغ المؤخر","gam Peg"],["بطن الحوت","bet And"]];
+const HM=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
+const CM=["توت","بابة","هاتور","كيهك","طوبة","أمشير","برمهات","برمودة","بشنس","بؤونة","أبيب","مسرى","النسيء"];
+const DIRS=["شمال","شمال شرق","شرق","جنوب شرق","جنوب","جنوب غرب","غرب","شمال غرب"];
+const EPS=23.439291;
+const n360=x=>((x%360)+360)%360, si=x=>Math.sin(x*Math.PI/180), co=x=>Math.cos(x*Math.PI/180), sd=(a,b)=>((a-b+180)%360+360)%360-180, adiff=(a,b)=>Math.abs(sd(a,b));
+function jdOf(d){let y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate()+(d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600)/24;if(m<=2){y--;m+=12}let A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+day+B-1524.5}
+function moonLonLat(jd){let T=(jd-2451545)/36525;let Lp=n360(218.3164477+481267.88123421*T),D=n360(297.8501921+445267.1114034*T),Mm=n360(357.5291092+35999.0502909*T),Mp=n360(134.9633964+477198.8675055*T),F=n360(93.2720950+483202.0175233*T);let lon=Lp+6.289*si(Mp)+1.274*si(2*D-Mp)+0.658*si(2*D)+0.214*si(2*Mp)-0.186*si(Mm)-0.114*si(2*F)+0.059*si(2*D-2*Mp)+0.057*si(2*D-Mm-Mp)+0.053*si(2*D+Mp)+0.046*si(2*D-Mm)+0.041*si(Mm-Mp)-0.035*si(D)-0.031*si(Mm+Mp)-0.015*si(2*F-2*D)+0.011*si(2*D-4*Mp);let lat=5.128*si(F)+0.280*si(Mp+F)+0.277*si(Mp-F)+0.173*si(2*D-F)+0.055*si(2*D+F-Mp)+0.046*si(2*D-F-Mp)+0.033*si(2*D+F)+0.017*si(2*Mp+F);return [n360(lon),lat,T]}
+function sunLon(jd){let T=(jd-2451545)/36525,L0=n360(280.46646+36000.76983*T),Mm=n360(357.52911+35999.05029*T);let C=1.914602*si(Mm)+0.019993*si(2*Mm)+0.000289*si(3*Mm);return [n360(L0+C),T]}
+function gmst(jd){let T=(jd-2451545)/36525;return n360(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T)}
+function eclToRaDec(lon,lat,eps){let ra=n360(Math.atan2(si(lon)*co(eps)-Math.tan(lat*Math.PI/180)*si(eps),co(lon))*180/Math.PI);let dec=Math.asin(Math.max(-1,Math.min(1,si(lat)*co(eps)+co(lat)*si(eps)*si(lon))))*180/Math.PI;return [ra,dec]}
+function raDecToEcl(ra,dec,eps){let lon=n360(Math.atan2(si(ra)*co(eps)+Math.tan(dec*Math.PI/180)*si(eps),co(ra))*180/Math.PI);let lat=Math.asin(Math.max(-1,Math.min(1,si(dec)*co(eps)-co(dec)*si(eps)*si(ra))))*180/Math.PI;return [lon,lat]}
+function altAz(ra,dec,jd){let lst=n360(gmst(jd)+LON),H=n360(lst-ra);if(H>180)H-=360;let alt=Math.asin(Math.max(-1,Math.min(1,si(LAT)*si(dec)+co(LAT)*co(dec)*co(H))))*180/Math.PI;let az=n360(Math.atan2(-si(H),Math.tan(dec*Math.PI/180)*co(LAT)-si(LAT)*co(H))*180/Math.PI);return [alt,az]}
+function moonTopo(jd){let [lon,lat,T]=moonLonLat(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(lon,lat,eps);let lst=n360(gmst(jd)+LON),di=385000;let X=di*co(dec)*co(ra)-6378.14*co(LAT)*co(lst),Y=di*co(dec)*si(ra)-6378.14*co(LAT)*si(lst),Z=di*si(dec)-6356.75*si(LAT);let rat=n360(Math.atan2(Y,X)*180/Math.PI),dect=Math.atan2(Z,Math.hypot(X,Y))*180/Math.PI;let [alt,az]=altAz(rat,dect,jd);let ml=n360(Math.atan2(si(rat)*co(eps)+Math.tan(dect*Math.PI/180)*si(eps),co(rat))*180/Math.PI);return {alt,az,ml,lon,lat,T,eps}}
+function sunAltAz(jd){let [sl,T]=sunLon(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(sl,0,eps);let [alt,az]=altAz(ra,dec,jd);return {alt,az,sl}}
+function starLon(id,T){let [ra,dec]=S[id];let [lon,lat]=raDecToEcl(ra,dec,EPS);return n360(lon+1.396971*T)}
+function hijri(y,m,d){let jd=new Date(Date.UTC(y,m-1,d)).getTime()/86400000+1721425;let l=jd-1948440+10632,n=Math.floor((l-1)/10631);l=l-10631*n+354;let j=Math.floor((10985-l)/5316)*Math.floor((50*l)/17719);j+=Math.floor(l/5670)*Math.floor((43*l)/15238);l=l-Math.floor((30-j)/15)*Math.floor((17719*j)/50);l=l-Math.floor(j/16)*Math.floor((15238*j)/43)+29;let mo=Math.floor((24*l)/709),da=l-Math.floor((709*mo)/24),ye=30*n+j-30;return [da,mo,ye]}
+function coptic(y,m,d){let jdn=Math.floor(new Date(Date.UTC(y,m-1,d)).getTime()/86400000)+1721424;let epoch=1825029,r=(jdn-epoch)%1461,year=4*Math.floor((jdn-epoch)/1461)+Math.floor(r/365)-Math.floor(r/1460),doy=(r%365)+(r==1460?1:0);return [doy%30+1,Math.floor(doy/30)+1,year]}
+function fmt(t){return t?("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2):"-"}
+function bodyAlt(body,dt){let utc=new Date(dt.getTime()-2*3600000);let j=jdOf(utc);return body=="sun"?sunAltAz(j).alt:moonTopo(j).alt}
+function crossing(body,day,target){let start=new Date(day.getFullYear(),day.getMonth(),day.getDate()),end=new Date(start.getTime()+86400000);let prevT=start,prevA=bodyAlt(body,prevT)-target,rise=null,set=null;for(let t=new Date(start.getTime()+5*60000);t<=end;t=new Date(t.getTime()+5*60000)){let a=bodyAlt(body,t)-target;if(prevA==0||prevA*a<0){let lo=prevT,hi=t,alo=bodyAlt(body,lo)-target;for(let i=0;i<16;i++){let mid=new Date(lo.getTime()+(hi.getTime()-lo.getTime())/2),am=bodyAlt(body,mid)-target;if(alo*am<=0)hi=mid;else{lo=mid;alo=am}}let ev=new Date(lo.getTime()+(hi.getTime()-lo.getTime())/2);let up=bodyAlt(body,new Date(ev.getTime()+60000))>bodyAlt(body,new Date(ev.getTime()-60000));if(up&&!rise)rise=ev;if(!up&&!set)set=ev}prevT=t;prevA=a}return [rise,set]}
+function dir(v){return DIRS[Math.floor((n360(v)+22.5)/45)%8]}
+function run(){
+let now=new Date(), jd=jdOf(now);
+let m=moonTopo(jd), s=sunAltAz(jd);
+let el=Math.acos(Math.max(-1,Math.min(1,co(m.lat)*co(m.lon-s.sl))))*180/Math.PI, ill=(1-co(el))/2*100;
+let [hd,hm,hy]=hijri(now.getFullYear(),now.getMonth()+1,now.getDate());
+let [cd,cm,cy]=coptic(now.getFullYear(),now.getMonth()+1,now.getDate());
+let [sr,ss]=crossing("sun",now,-0.833), [mr,ms]=crossing("moon",now,-0.72);
+let rows=M.map(([nm,id],i)=>{let lo=starLon(id,m.T),dMoon=adiff(m.ml,lo),dSun=adiff(s.sl,lo),dNaw=adiff(n360(s.sl+180),lo);let tags=[];if(dSun<=6.5)tags.push("محترق");else if(dSun<=13)tags.push("شمس");if(dNaw<=13)tags.push("نوء");if(dMoon<=6.5)tags.push("قمر");return {i:i+1,nm,id,lo,dMoon,tag:tags.join("/")||"-"}});
+let res=[...rows].sort((a,b)=>a.dMoon-b.dMoon);
+let tale3=rows.reduce((a,b)=>adiff(s.sl,b.lo)<adiff(s.sl,a.lo)?b:a).nm;
+let nawaa=rows.reduce((a,b)=>adiff(n360(s.sl+180),b.lo)<adiff(n360(s.sl+180),a.lo)?b:a).nm;
+let burnt=rows.reduce((a,b)=>adiff(b.lo,s.sl)<adiff(a.lo,s.sl)?b:a);
+let html=`<div class="card"><h3>الموقع والوقت</h3><div class="row"><span>الموقع</span><b>${CITY} (${LAT}, ${LON})</b></div><div class="row"><span>الوقت</span><b>${now.toLocaleTimeString('ar-EG')}</b></div><div class="row"><span>الميلادي</span><b>${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}</b></div><div class="row"><span>القبطي</span><b>${cd} ${CM[cm-1]} ${cy} ق</b></div><div class="row"><span>الهجري</span><b>${hd} ${HM[hm-1]} ${hy} هـ</b></div></div>
+<div class="card"><h3>☀️ الشمس</h3><div class="row"><span>الطول</span><b>${s.sl.toFixed(2)}°</b></div><div class="row"><span>الارتفاع</span><b>${s.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${s.az.toFixed(1)}° ${dir(s.az)}</b></div><div class="row"><span>الشروق</span><b>${fmt(sr)}</b></div><div class="row"><span>الغروب</span><b>${fmt(ss)}</b></div></div>
+<div class="card"><h3>🌙 القمر</h3><div class="row"><span>الارتفاع</span><b>${m.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${m.az.toFixed(1)}° ${dir(m.az)}</b></div><div class="row"><span>الطول البروجي</span><b>${m.ml.toFixed(2)}°</b></div><div class="row"><span>الإضاءة</span><b>${Math.round(ill)}%</b></div><div class="row"><span>شروق القمر</span><b>${fmt(mr)}</b></div><div class="row"><span>غروب القمر</span><b>${fmt(ms)}</b></div></div>
+<div class="card"><h3>⭐ المنازل والنجوم</h3><div class="row"><span>الطالع</span><b>${tale3}</b></div><div class="row"><span>النوء</span><b>${nawaa}</b></div><div class="row"><span>المحترق</span><b>${burnt.nm} (${adiff(burnt.lo,s.sl).toFixed(1)}°)</b></div><div class="row"><span>أقرب منزلة</span><b>${res[0].nm} (${res[0].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثاني أقرب</span><b>${res[1].nm} (${res[1].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثالث أقرب</span><b>${res[2].nm} (${res[2].dMoon.toFixed(2)}°)</b></div></div>
+<div class="card"><h3>تقويم نجمي - المنازل 28</h3>${rows.map(r=>`<div class="row"><span>${String(r.i).padStart(2,'0')} ${r.nm}</span><b>${r.lo.toFixed(1)}° ${r.tag}</b></div>`).join('')}</div>
+<div class="small">تنبيه: الحسابات تقريبية وليست بديلا عن الرصد المباشر</div>`;
+document.getElementById('out').innerHTML=html;
+}
+if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{LAT=p.coords.latitude;LON=p.coords.longitude;CITY="موقعك الحالي";run()},()=>run(),{timeout:3000})}else run();
+</script>
+</body>
+</html>
