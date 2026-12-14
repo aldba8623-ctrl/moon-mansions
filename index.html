@@ -14,7 +14,7 @@ button{background:#ffd166;border:0;padding:10px 16px;border-radius:10px;font-wei
 </style>
 </head>
 <body>
-<h1>🌙 رصد</h1>
+<h1>🌙 رصد منازل القمر</h1>
 <div class="small">نفس معادلات الكود الأصلي - Meeus + نجوم حقيقية</div>
 <button onclick="run()">🔄 تحديث الآن</button>
 <div id="out"></div>
@@ -40,7 +40,7 @@ function starLon(id,T){let [ra,dec]=S[id];let [lon,lat]=raDecToEcl(ra,dec,EPS);r
 function hijri(y,m,d){let jd=new Date(Date.UTC(y,m-1,d)).getTime()/86400000+1721425;let l=jd-1948440+10632,n=Math.floor((l-1)/10631);l=l-10631*n+354;let j=Math.floor((10985-l)/5316)*Math.floor((50*l)/17719);j+=Math.floor(l/5670)*Math.floor((43*l)/15238);l=l-Math.floor((30-j)/15)*Math.floor((17719*j)/50);l=l-Math.floor(j/16)*Math.floor((15238*j)/43)+29;let mo=Math.floor((24*l)/709),da=l-Math.floor((709*mo)/24),ye=30*n+j-30;return [da,mo,ye]}
 function coptic(y,m,d){let jdn=Math.floor(new Date(Date.UTC(y,m-1,d)).getTime()/86400000)+1721424;let epoch=1825029,r=(jdn-epoch)%1461,year=4*Math.floor((jdn-epoch)/1461)+Math.floor(r/365)-Math.floor(r/1460),doy=(r%365)+(r==1460?1:0);return [doy%30+1,Math.floor(doy/30)+1,year]}
 function fmt(t){return t?("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2):"-"}
-function bodyAlt(body,dt){let utc=new Date(dt.getTime()-2*3600000);let j=jdOf(utc);return body=="sun"?sunAltAz(j).alt:moonTopo(j).alt}
+function bodyAlt(body,dt){let j=jdOf(dt);return body=="sun"?sunAltAz(j).alt:moonTopo(j).alt}
 function crossing(body,day,target){let start=new Date(day.getFullYear(),day.getMonth(),day.getDate()),end=new Date(start.getTime()+86400000);let prevT=start,prevA=bodyAlt(body,prevT)-target,rise=null,set=null;for(let t=new Date(start.getTime()+5*60000);t<=end;t=new Date(t.getTime()+5*60000)){let a=bodyAlt(body,t)-target;if(prevA==0||prevA*a<0){let lo=prevT,hi=t,alo=bodyAlt(body,lo)-target;for(let i=0;i<16;i++){let mid=new Date(lo.getTime()+(hi.getTime()-lo.getTime())/2),am=bodyAlt(body,mid)-target;if(alo*am<=0)hi=mid;else{lo=mid;alo=am}}let ev=new Date(lo.getTime()+(hi.getTime()-lo.getTime())/2);let up=bodyAlt(body,new Date(ev.getTime()+60000))>bodyAlt(body,new Date(ev.getTime()-60000));if(up&&!rise)rise=ev;if(!up&&!set)set=ev}prevT=t;prevA=a}return [rise,set]}
 function solarTransit(day){let best=null,bestAlt=-90;for(let m=0;m<1440;m+=5){let t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,m);let a=bodyAlt("sun",t);if(a>bestAlt){bestAlt=a;best=t}}for(let d=-5*60000;d<=5*60000;d+=30000){let t=new Date(best.getTime()+d);let a=bodyAlt("sun",t);if(a>bestAlt){bestAlt=a;best=t}}return best}
 function dir(v){return DIRS[Math.floor((n360(v)+22.5)/45)%8]}
