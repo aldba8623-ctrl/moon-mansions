@@ -8,14 +8,15 @@
 body{background:#0b1020;color:#e8ecff;font-family:system-ui;padding:14px;max-width:720px;margin:auto}
 .card{background:#151b33;border-radius:14px;padding:14px;margin:10px 0;border:1px solid #2a3560}
 h1{text-align:center}h3{color:#ffd166;margin:0 0 8px}
-.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #2a3560}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #2a3560}
 b{color:#fff}.small{font-size:12px;color:#9aa3c7;text-align:center}
-button{background:#ffd166;border:0;padding:10px 16px;border-radius:10px;font-weight:700;width:100%}
+button{background:#ffd166;border:0;padding:10px 16px;border-radius:10px;font-weight:700;width:100%;cursor:pointer}
+.tags{color:#ffd166;font-size:12px;margin-right:6px}
 </style>
 </head>
 <body>
 <h1>🌙 رصد منازل القمر</h1>
-<div class="small">نفس معادلات الكود الأصلي - Meeus + نجوم حقيقية</div>
+<div class="small">نفس معادلات الكود الأصلي - Meeus + نجوم حقيقية + طالع حقيقي</div>
 <button onclick="run()">🔄 تحديث الآن</button>
 <div id="out"></div>
 <script>
@@ -35,7 +36,8 @@ function eclToRaDec(lon,lat,eps){let ra=n360(Math.atan2(si(lon)*co(eps)-Math.tan
 function raDecToEcl(ra,dec,eps){let lon=n360(Math.atan2(si(ra)*co(eps)+Math.tan(dec*Math.PI/180)*si(eps),co(ra))*180/Math.PI);let lat=Math.asin(Math.max(-1,Math.min(1,si(dec)*co(eps)-co(dec)*si(eps)*si(ra))))*180/Math.PI;return [lon,lat]}
 function altAz(ra,dec,jd){let lst=n360(gmst(jd)+LON),H=n360(lst-ra);if(H>180)H-=360;let alt=Math.asin(Math.max(-1,Math.min(1,si(LAT)*si(dec)+co(LAT)*co(dec)*co(H))))*180/Math.PI;let az=n360(Math.atan2(-si(H),Math.tan(dec*Math.PI/180)*co(LAT)-si(LAT)*co(H))*180/Math.PI);return [alt,az]}
 function moonTopo(jd){let [lon,lat,T]=moonLonLat(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(lon,lat,eps);let lst=n360(gmst(jd)+LON),di=385000;let X=di*co(dec)*co(ra)-6378.14*co(LAT)*co(lst),Y=di*co(dec)*si(ra)-6378.14*co(LAT)*si(lst),Z=di*si(dec)-6356.75*si(LAT);let rat=n360(Math.atan2(Y,X)*180/Math.PI),dect=Math.atan2(Z,Math.hypot(X,Y))*180/Math.PI;let [alt,az]=altAz(rat,dect,jd);let ml=n360(Math.atan2(si(rat)*co(eps)+Math.tan(dect*Math.PI/180)*si(eps),co(rat))*180/Math.PI);return {alt,az,ml,lon,lat,T,eps}}
-function sunAltAz(jd){let [sl,T]=sunLon(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(sl,0,eps);let [alt,az]=altAz(ra,dec,jd);return {alt,az,sl}}
+function sunAltAz(jd){let [sl,T]=sunLon(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(sl,0,eps);let [alt,az]=altAz(ra,dec,jd);return {alt,az,sl,eps}}
+function ascendantLon(jd,eps){let lst=n360(gmst(jd)+LON);let num=-co(lst);let den=si(lst)*co(eps)+Math.tan(LAT*Math.PI/180)*si(eps);return n360(Math.atan2(num,den)*180/Math.PI)}
 function starLon(id,T){let [ra,dec]=S[id];let [lon,lat]=raDecToEcl(ra,dec,EPS);return n360(lon+1.396971*T)}
 function hijri(y,m,d){
 try{
@@ -65,21 +67,43 @@ function dir(v){return DIRS[Math.floor((n360(v)+22.5)/45)%8]}
 function run(){
 let now=new Date(), jd=jdOf(now);
 let m=moonTopo(jd), s=sunAltAz(jd);
+let ascLon=ascendantLon(jd,s.eps);
 let el=Math.acos(Math.max(-1,Math.min(1,co(m.lat)*co(m.lon-s.sl))))*180/Math.PI, ill=(1-co(el))/2*100;
 let [hd,hm,hy]=hijri(now.getFullYear(),now.getMonth()+1,now.getDate());
 let [cd,cm,cy]=coptic(now.getFullYear(),now.getMonth()+1,now.getDate());
 let [sr,ss]=crossing("sun",now,-0.833), [mr,ms]=crossing("moon",now,-0.72);
 let transit=solarTransit(now);
-let rows=M.map(([nm,id],i)=>{let lo=starLon(id,m.T),dMoon=adiff(m.ml,lo),dSun=adiff(s.sl,lo),dNaw=adiff(n360(s.sl+180),lo);let tags=[];if(dSun<=6.5)tags.push("محترق");else if(dSun<=13)tags.push("شمس");if(dNaw<=13)tags.push("نوء");if(dMoon<=6.5)tags.push("قمر");return {i:i+1,nm,id,lo,dMoon,tag:tags.join("/")||"-"}});
+
+let rows=M.map(([nm,id],i)=>{
+  let lo=starLon(id,m.T);
+  let dMoon=adiff(m.ml,lo), dSun=adiff(s.sl,lo), dNaw=adiff(n360(s.sl+180),lo), dAsc=adiff(ascLon,lo);
+  return {i:i+1,nm,id,lo,dMoon,dSun,dNaw,dAsc,tags:[]};
+});
+
 let res=[...rows].sort((a,b)=>a.dMoon-b.dMoon);
-let tale3=rows.reduce((a,b)=>adiff(s.sl,b.lo)<adiff(s.sl,a.lo)?b:a).nm;
-let nawaa=rows.reduce((a,b)=>adiff(n360(s.sl+180),b.lo)<adiff(n360(s.sl+180),a.lo)?b:a).nm;
-let burnt=rows.reduce((a,b)=>adiff(b.lo,s.sl)<adiff(a.lo,s.sl)?b:a);
+let ascMansion=rows.reduce((a,b)=>b.dAsc<a.dAsc?b:a);
+let sunMansion=rows.reduce((a,b)=>b.dSun<a.dSun?b:a);
+let nawMansion=rows.reduce((a,b)=>b.dNaw<a.dNaw?b:a);
+
+rows.forEach(r=>{
+  if(r.dSun<=6.5)r.tags.push("محترق");
+  else if(r.dSun<=13)r.tags.push("شمس");
+  if(r.dNaw<=13)r.tags.push("نوء");
+  if(r.nm===res[0].nm||r.dMoon<=6.5)r.tags.push("قمر");
+  if(r.nm===ascMansion.nm)r.tags.push("طالع");
+  r.tag=r.tags.length?r.tags.join("/"):"-";
+});
+
+let burnedList=rows.filter(r=>r.dSun<=6.5).sort((a,b)=>a.dSun-b.dSun);
+let burntText=burnedList.length
+  ? burnedList.map(r=>`${r.nm} (${r.dSun.toFixed(1)}°)`).join("، ")
+  : `${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}° - غير محترق)`;
+
 let html=`<div class="card"><h3>الموقع والوقت</h3><div class="row"><span>الموقع</span><b>${CITY} - خط عرض ${LAT.toFixed(4)}° / خط طول ${LON.toFixed(4)}°</b></div><div class="row"><span>الوقت</span><b>${now.toLocaleTimeString('ar-EG')}</b></div><div class="row"><span>الميلادي</span><b>${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}</b></div><div class="row"><span>القبطي</span><b>${cd} ${CM[cm-1]} ${cy} ق</b></div><div class="row"><span>الهجري</span><b>${hd} ${HM[hm-1]} ${hy} هـ</b></div></div>
 <div class="card"><h3>☀️ الشمس</h3><div class="row"><span>الطول</span><b>${s.sl.toFixed(2)}°</b></div><div class="row"><span>الارتفاع</span><b>${s.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${s.az.toFixed(1)}° ${dir(s.az)}</b></div><div class="row"><span>الشروق</span><b>${fmt(sr)}</b></div><div class="row"><span>الغروب</span><b>${fmt(ss)}</b></div><div class="row"><span>عبور الزوال (الظهر)</span><b>${fmt(transit)}</b></div></div>
 <div class="card"><h3>🌙 القمر</h3><div class="row"><span>الارتفاع</span><b>${m.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${m.az.toFixed(1)}° ${dir(m.az)}</b></div><div class="row"><span>الطول البروجي</span><b>${m.ml.toFixed(2)}°</b></div><div class="row"><span>الإضاءة</span><b>${Math.round(ill)}%</b></div><div class="row"><span>شروق القمر</span><b>${fmt(mr)}</b></div><div class="row"><span>غروب القمر</span><b>${fmt(ms)}</b></div></div>
-<div class="card"><h3>⭐ المنازل والنجوم</h3><div class="row"><span>الطالع</span><b>${tale3}</b></div><div class="row"><span>النوء</span><b>${nawaa}</b></div><div class="row"><span>المحترق</span><b>${burnt.nm} (${adiff(burnt.lo,s.sl).toFixed(1)}°)</b></div><div class="row"><span>أقرب منزلة</span><b>${res[0].nm} (${res[0].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثاني أقرب</span><b>${res[1].nm} (${res[1].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثالث أقرب</span><b>${res[2].nm} (${res[2].dMoon.toFixed(2)}°)</b></div></div>
-<div class="card"><h3>تقويم نجمي - المنازل 28</h3>${rows.map(r=>`<div class="row"><span>${String(r.i).padStart(2,'0')} ${r.nm}</span><b>${n360(r.lo).toFixed(1)}° ${r.tag}</b></div>`).join('')}</div>
+<div class="card"><h3>⭐ المنازل والنجوم</h3><div class="row"><span>الطالع الحقيقي</span><b>${ascMansion.nm} (${ascLon.toFixed(1)}°)</b></div><div class="row"><span>منزلة الشمس</span><b>${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}°)</b></div><div class="row"><span>النوء</span><b>${nawMansion.nm} (${nawMansion.dNaw.toFixed(1)}°)</b></div><div class="row"><span>المحترق</span><b>${burntText}</b></div><div class="row"><span>أقرب منزلة</span><b>${res[0].nm} (${res[0].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثاني أقرب</span><b>${res[1].nm} (${res[1].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثالث أقرب</span><b>${res[2].nm} (${res[2].dMoon.toFixed(2)}°)</b></div></div>
+<div class="card"><h3>تقويم نجمي - المنازل 28</h3>${rows.map(r=>`<div class="row"><span>${String(r.i).padStart(2,'0')} ${r.nm}</span><b>${n360(r.lo).toFixed(1)}° <span class="tags">${r.tag}</span></b></div>`).join('')}</div>
 <div class="small">تنبيه: الحسابات تقريبية وليست بديلا عن الرصد المباشر</div>`;
 document.getElementById('out').innerHTML=html;
 }
