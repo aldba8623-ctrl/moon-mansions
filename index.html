@@ -1,115 +1,411 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>رصد منازل القمر</title>
-<style>
-body{background:#0b1020;color:#e8ecff;font-family:system-ui;padding:14px;max-width:720px;margin:auto}
-.card{background:#151b33;border-radius:14px;padding:14px;margin:10px 0;border:1px solid #2a3560}
-h1{text-align:center}h3{color:#ffd166;margin:0 0 8px}
-.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #2a3560}
-b{color:#fff}.small{font-size:12px;color:#9aa3c7;text-align:center}
-button{background:#ffd166;border:0;padding:10px 16px;border-radius:10px;font-weight:700;width:100%;cursor:pointer}
-.tags{color:#ffd166;font-size:12px;margin-right:6px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رصد منازل القمر وأحداث 2027 الفلكية</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b33;
+      --text: #eef2ff;
+      --muted: #9fb0d6;
+      --accent: #f59e0b;
+      --border: rgba(255, 255, 255, 0.12);
+      --eclipse: #fb7185;
+      --meteor: #38bdf8;
+      --opposition: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    input[type="date"],
+    button {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+
+    .events-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .events-header h2 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .events-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .events-note {
+      margin: 0 0 0.85rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 0.92rem;
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    .astro-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+    }
+
+    .astro-table th,
+    .astro-table td {
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      vertical-align: top;
+    }
+
+    .astro-table th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-eclipse {
+      background: rgba(251, 113, 133, 0.18);
+      color: #fecdd3;
+    }
+
+    .badge-meteor {
+      background: rgba(56, 189, 248, 0.18);
+      color: #bae6fd;
+    }
+
+    .badge-opposition {
+      background: rgba(167, 139, 250, 0.18);
+      color: #ddd6fe;
+    }
+
+    .event-highlight {
+      background: rgba(245, 158, 11, 0.14);
+      box-shadow: inset -4px 0 0 var(--accent);
+    }
+
+    .event-past {
+      opacity: 0.62;
+    }
+
+    .pill-next {
+      margin-inline-start: 0.4rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #111827;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+  </style>
 </head>
 <body>
-<h1>🌙 رصد منازل القمر</h1>
-<div class="small">نفس معادلات الكود الأصلي - Meeus + نجوم حقيقية + طالع حقيقي</div>
-<button onclick="run()">🔄 تحديث الآن</button>
-<div id="out"></div>
-<script>
-let LAT=30.0444,LON=31.2357,CITY="القاهرة (افتراضي)";
-const S={"alf Ari":[31.79,23.46],"eps Ari":[44.80,21.34],"M 45":[56.60,24.11],"alf Tau":[68.98,16.50],"lam Ori":[83.78,9.93],"gam Gem":[99.42,16.39],"alf CMi":[114.82,5.22],"M 44":[130.05,19.62],"kap Cnc":[136.93,10.66],"zet Leo":[154.17,23.41],"del Leo":[168.52,20.52],"bet Leo":[177.26,14.57],"bet Vir":[177.67,1.76],"alf Vir":[201.29,-11.16],"iot Vir":[214.00,-6.00],"alf2 Lib":[222.71,-16.04],"bet1 Sco":[241.35,-19.80],"alf Sco":[247.35,-26.43],"lam Sco":[263.40,-37.10],"gam2 Sgr":[271.45,-30.42],"pi Sgr":[287.44,-21.02],"alf1 Cap":[304.41,-12.50],"nu Aqr":[317.39,-11.37],"bet Aqr":[322.88,-5.57],"gam Aqr":[335.41,-1.38],"alf Peg":[346.19,15.20],"gam Peg":[3.30,15.18],"bet And":[17.43,35.62]};
-const M=[["الشرطان","alf Ari"],["البطين","eps Ari"],["الثريا","M 45"],["الدبران","alf Tau"],["الهقعة","lam Ori"],["الهنعة","gam Gem"],["الذراع","alf CMi"],["النثرة","M 44"],["الطرف","kap Cnc"],["الجبهة","zet Leo"],["الزبرة","del Leo"],["الصرفة","bet Leo"],["العواء","bet Vir"],["السماك","alf Vir"],["الغفر","iot Vir"],["الزبانى","alf2 Lib"],["الإكليل","bet1 Sco"],["القلب","alf Sco"],["الشولة","lam Sco"],["النعائم","gam2 Sgr"],["البلدة","pi Sgr"],["سعد الذابح","alf1 Cap"],["سعد بلع","nu Aqr"],["سعد السعود","bet Aqr"],["سعد الأخبية","gam Aqr"],["الفرغ المقدم","alf Peg"],["الفرغ المؤخر","gam Peg"],["بطن الحوت","bet And"]];
-const HM=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
-const CM=["توت","بابة","هاتور","كيهك","طوبة","أمشير","برمهات","برمودة","بشنس","بؤونة","أبيب","مسرى","النسيء"];
-const DIRS=["شمال","شمال شرق","شرق","جنوب شرق","جنوب","جنوب غرب","غرب","شمال غرب"];
-const EPS=23.439291;
-const n360=x=>((x%360)+360)%360, si=x=>Math.sin(x*Math.PI/180), co=x=>Math.cos(x*Math.PI/180), sd=(a,b)=>((a-b+180)%360+360)%360-180, adiff=(a,b)=>Math.abs(sd(a,b));
-function jdOf(d){let y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate()+(d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600)/24;if(m<=2){y--;m+=12}let A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+day+B-1524.5}
-function moonLonLat(jd){let T=(jd-2451545)/36525;let Lp=n360(218.3164477+481267.88123421*T),D=n360(297.8501921+445267.1114034*T),Mm=n360(357.5291092+35999.0502909*T),Mp=n360(134.9633964+477198.8675055*T),F=n360(93.2720950+483202.0175233*T);let lon=Lp+6.289*si(Mp)+1.274*si(2*D-Mp)+0.658*si(2*D)+0.214*si(2*Mp)-0.186*si(Mm)-0.114*si(2*F)+0.059*si(2*D-2*Mp)+0.057*si(2*D-Mm-Mp)+0.053*si(2*D+Mp)+0.046*si(2*D-Mm)+0.041*si(Mm-Mp)-0.035*si(D)-0.031*si(Mm+Mp)-0.015*si(2*F-2*D)+0.011*si(2*D-4*Mp);let lat=5.128*si(F)+0.280*si(Mp+F)+0.277*si(Mp-F)+0.173*si(2*D-F)+0.055*si(2*D+F-Mp)+0.046*si(2*D-F-Mp)+0.033*si(2*D+F)+0.017*si(2*Mp+F);return [n360(lon),lat,T]}
-function sunLon(jd){let T=(jd-2451545)/36525,L0=n360(280.46646+36000.76983*T),Mm=n360(357.52911+35999.05029*T);let C=1.914602*si(Mm)+0.019993*si(2*Mm)+0.000289*si(3*Mm);return [n360(L0+C),T]}
-function gmst(jd){let T=(jd-2451545)/36525;return n360(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T)}
-function eclToRaDec(lon,lat,eps){let ra=n360(Math.atan2(si(lon)*co(eps)-Math.tan(lat*Math.PI/180)*si(eps),co(lon))*180/Math.PI);let dec=Math.asin(Math.max(-1,Math.min(1,si(lat)*co(eps)+co(lat)*si(eps)*si(lon))))*180/Math.PI;return [ra,dec]}
-function raDecToEcl(ra,dec,eps){let lon=n360(Math.atan2(si(ra)*co(eps)+Math.tan(dec*Math.PI/180)*si(eps),co(ra))*180/Math.PI);let lat=Math.asin(Math.max(-1,Math.min(1,si(dec)*co(eps)-co(dec)*si(eps)*si(ra))))*180/Math.PI;return [lon,lat]}
-function altAz(ra,dec,jd){let lst=n360(gmst(jd)+LON),H=n360(lst-ra);if(H>180)H-=360;let alt=Math.asin(Math.max(-1,Math.min(1,si(LAT)*si(dec)+co(LAT)*co(dec)*co(H))))*180/Math.PI;let az=n360(Math.atan2(-si(H),Math.tan(dec*Math.PI/180)*co(LAT)-si(LAT)*co(H))*180/Math.PI);return [alt,az]}
-function moonTopo(jd){let [lon,lat,T]=moonLonLat(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(lon,lat,eps);let lst=n360(gmst(jd)+LON),di=385000;let X=di*co(dec)*co(ra)-6378.14*co(LAT)*co(lst),Y=di*co(dec)*si(ra)-6378.14*co(LAT)*si(lst),Z=di*si(dec)-6356.75*si(LAT);let rat=n360(Math.atan2(Y,X)*180/Math.PI),dect=Math.atan2(Z,Math.hypot(X,Y))*180/Math.PI;let [alt,az]=altAz(rat,dect,jd);let ml=n360(Math.atan2(si(rat)*co(eps)+Math.tan(dect*Math.PI/180)*si(eps),co(rat))*180/Math.PI);return {alt,az,ml,lon,lat,T,eps}}
-function sunAltAz(jd){let [sl,T]=sunLon(jd),eps=23.439291-0.0130042*T;let [ra,dec]=eclToRaDec(sl,0,eps);let [alt,az]=altAz(ra,dec,jd);return {alt,az,sl,eps}}
-function ascendantLon(jd,eps){let lst=n360(gmst(jd)+LON);let num=-co(lst);let den=si(lst)*co(eps)+Math.tan(LAT*Math.PI/180)*si(eps);return n360(Math.atan2(num,den)*180/Math.PI)}
-function starLon(id,T){let [ra,dec]=S[id];let [lon,lat]=raDecToEcl(ra,dec,EPS);return n360(lon+1.396971*T)}
-function hijri(y,m,d){
-try{
-let parts=new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).formatToParts(new Date(Date.UTC(y,m-1,d)));
-let o={};parts.forEach(p=>o[p.type]=p.value);
-return [parseInt(o.day),parseInt(o.month),parseInt(o.year)];
-}catch(e){}
-let jd=Math.floor(new Date(Date.UTC(y,m-1,d)).getTime()/86400000+2440587.5);
-let l=jd-1948440+10632,n=Math.floor((l-1)/10631);l=l-10631*n+354;
-let j=Math.floor((10985-l)/5316)*Math.floor((50*l)/17719);j+=Math.floor(l/5670)*Math.floor((43*l)/15238);
-l=l-Math.floor((30-j)/15)*Math.floor((17719*j)/50);l=l-Math.floor(j/16)*Math.floor((15238*j)/43)+29;
-let mo=Math.floor((24*l)/709),da=l-Math.floor((709*mo)/24),ye=30*n+j-30;return [da,mo,ye]}
-function coptic(y,m,d){
-let date=new Date(Date.UTC(y,m-1,d));
-let isLeap=g=>g%4===0&&(g%100!==0||g%400===0);
-for(let gy of [y,y-1]){
-let startDay=isLeap(gy+1)?12:11;
-let start=new Date(Date.UTC(gy,8,startDay));
-if(date>=start){let doy=Math.floor((date-start)/86400000);return [doy%30+1,Math.floor(doy/30)+1,gy-283]}
-}
-return [1,1,y-284]}
-function fmt(t){return t?("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2):"-"}
-function bodyAlt(body,dt){let j=jdOf(dt);return body=="sun"?sunAltAz(j).alt:moonTopo(j).alt}
-function crossing(body,day,target){let start=new Date(day.getFullYear(),day.getMonth(),day.getDate()),end=new Date(start.getTime()+86400000);let prevT=start,prevA=bodyAlt(body,prevT)-target,rise=null,set=null;for(let t=new Date(start.getTime()+5*60000);t<=end;t=new Date(t.getTime()+5*60000)){let a=bodyAlt(body,t)-target;if(prevA==0||prevA*a<0){let lo=prevT,hi=t,alo=bodyAlt(body,lo)-target;for(let i=0;i<16;i++){let mid=new Date(lo.getTime()+(hi.getTime()-lo.getTime())/2),am=bodyAlt(body,mid)-target;if(alo*am<=0)hi=mid;else{lo=mid;alo=am}}let ev=new Date(lo.getTime()+(hi.getTime()-lo.getTime())/2);let up=bodyAlt(body,new Date(ev.getTime()+60000))>bodyAlt(body,new Date(ev.getTime()-60000));if(up&&!rise)rise=ev;if(!up&&!set)set=ev}prevT=t;prevA=a}return [rise,set]}
-function solarTransit(day){let best=null,bestAlt=-90;for(let m=0;m<1440;m+=5){let t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,m);let a=bodyAlt("sun",t);if(a>bestAlt){bestAlt=a;best=t}}for(let d=-5*60000;d<=5*60000;d+=30000){let t=new Date(best.getTime()+d);let a=bodyAlt("sun",t);if(a>bestAlt){bestAlt=a;best=t}}return best}
-function lunarTransit(day){let best=null,bestAlt=-90;for(let m=-360;m<=1800;m+=5){let t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,m);let a=bodyAlt("moon",t);if(a>bestAlt){bestAlt=a;best=t}}if(!best)return null;for(let d=-5*60000;d<=5*60000;d+=30000){let t=new Date(best.getTime()+d);let a=bodyAlt("moon",t);if(a>bestAlt){bestAlt=a;best=t}}return best}
-function dir(v){return DIRS[Math.floor((n360(v)+22.5)/45)%8]}
-function run(){
-let now=new Date(), jd=jdOf(now);
-let m=moonTopo(jd), s=sunAltAz(jd);
-let ascLon=ascendantLon(jd,s.eps);
-let el=Math.acos(Math.max(-1,Math.min(1,co(m.lat)*co(m.lon-s.sl))))*180/Math.PI, ill=(1-co(el))/2*100;
-let [hd,hm,hy]=hijri(now.getFullYear(),now.getMonth()+1,now.getDate());
-let [cd,cm,cy]=coptic(now.getFullYear(),now.getMonth()+1,now.getDate());
-let [sr,ss]=crossing("sun",now,-0.833), [mr,ms]=crossing("moon",now,-0.72);
-let transit=solarTransit(now);
-let mTransit=lunarTransit(now);
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1>رصد منازل القمر وأحداث 2027 الفلكية</h1>
+        <div class="meta" id="location-meta">الإحداثيات الافتراضية: القاهرة (30.0444° شمالًا، 31.2357° شرقًا)</div>
+      </div>
+      <button type="button" id="geo-btn">تحديد موقعي (GPS)</button>
+    </header>
 
-let rows=M.map(([nm,id],i)=>{
-  let lo=starLon(id,m.T);
-  let dMoon=adiff(m.ml,lo), dSun=adiff(s.sl,lo), dNaw=adiff(n360(s.sl+180),lo), dAsc=adiff(ascLon,lo);
-  return {i:i+1,nm,id,lo,dMoon,dSun,dNaw,dAsc,tags:[]};
-});
+    <section class="card" aria-label="حساب منزل القمر">
+      <div class="controls">
+        <label for="target-date">التاريخ:</label>
+        <input type="date" id="target-date" />
+        <button type="button" id="today-btn">اليوم</button>
+      </div>
 
-let res=[...rows].sort((a,b)=>a.dMoon-b.dMoon);
-let ascMansion=rows.reduce((a,b)=>b.dAsc<a.dAsc?b:a);
-let sunMansion=rows.reduce((a,b)=>b.dSun<a.dSun?b:a);
-let nawMansion=rows.reduce((a,b)=>b.dNaw<a.dNaw?b:a);
+      <div class="grid-3">
+        <div class="stat">
+          <div class="stat-label">منزل القمر التقريبي</div>
+          <div class="stat-value" id="mansion-out">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">عمر / طور القمر التقريبي</div>
+          <div class="stat-value" id="phase-out">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">الحدث القادم من 2027</div>
+          <div class="stat-value" id="next-event-out">—</div>
+        </div>
+      </div>
+    </section>
 
-rows.forEach(r=>{
-  if(r.dSun<=6.5)r.tags.push("محترق");
-  else if(r.dSun<=13)r.tags.push("شمس");
-  if(r.dNaw<=13)r.tags.push("نوء");
-  if(r.nm===res[0].nm||r.dMoon<=6.5)r.tags.push("قمر");
-  if(r.nm===ascMansion.nm)r.tags.push("طالع");
-  r.tag=r.tags.length?r.tags.join("/"):"-";
-});
+    <section id="events-2027" class="card" aria-labelledby="events-2027-title">
+      <div class="events-header">
+        <h2 id="events-2027-title">أحداث 2027 الفلكية والكسوفات</h2>
+        <div class="events-filters" role="group" aria-label="تصفية أحداث 2027">
+          <button type="button" data-filter="all" class="active">الكل</button>
+          <button type="button" data-filter="eclipse">كسوف وخسوف</button>
+          <button type="button" data-filter="meteor">شهب</button>
+          <button type="button" data-filter="opposition">تقابل كواكب</button>
+        </div>
+      </div>
 
-let burnedList=rows.filter(r=>r.dSun<=6.5).sort((a,b)=>a.dSun-b.dSun);
-let burntText=burnedList.length
-  ? burnedList.map(r=>`${r.nm} (${r.dSun.toFixed(1)}°)`).join("، ")
-  : `${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}° - غير محترق)`;
+      <p class="events-note">
+        تنبيه أمان: لا تنظر إلى الشمس مباشرة أثناء كسوفي 6 فبراير و2 أغسطس 2027 دون نظارات أو فلاتر كسوف معتمدة.
+      </p>
 
-let html=`<div class="card"><h3>الموقع والوقت</h3><div class="row"><span>الموقع</span><b>${CITY} - خط عرض ${LAT.toFixed(4)}° / خط طول ${LON.toFixed(4)}°</b></div><div class="row"><span>الوقت</span><b>${now.toLocaleTimeString('ar-EG')}</b></div><div class="row"><span>الميلادي</span><b>${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}</b></div><div class="row"><span>القبطي</span><b>${cd} ${CM[cm-1]} ${cy} ق</b></div><div class="row"><span>الهجري</span><b>${hd} ${HM[hm-1]} ${hy} هـ</b></div></div>
-<div class="card"><h3>☀️ الشمس</h3><div class="row"><span>الطول</span><b>${s.sl.toFixed(2)}°</b></div><div class="row"><span>الارتفاع</span><b>${s.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${s.az.toFixed(1)}° ${dir(s.az)}</b></div><div class="row"><span>الشروق</span><b>${fmt(sr)}</b></div><div class="row"><span>الغروب</span><b>${fmt(ss)}</b></div><div class="row"><span>عبور الزوال (الظهر)</span><b>${fmt(transit)}</b></div></div>
-<div class="card"><h3>🌙 القمر</h3><div class="row"><span>الارتفاع</span><b>${m.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${m.az.toFixed(1)}° ${dir(m.az)}</b></div><div class="row"><span>الطول البروجي</span><b>${m.ml.toFixed(2)}°</b></div><div class="row"><span>الإضاءة</span><b>${Math.round(ill)}%</b></div><div class="row"><span>شروق القمر</span><b>${fmt(mr)}</b></div><div class="row"><span>غروب القمر</span><b>${fmt(ms)}</b></div><div class="row"><span>عبور الزوال (القمر)</span><b>${fmt(mTransit)}</b></div></div>
-<div class="card"><h3>⭐ المنازل والنجوم</h3><div class="row"><span>الطالع الحقيقي</span><b>${ascMansion.nm} (${ascLon.toFixed(1)}°)</b></div><div class="row"><span>منزلة الشمس</span><b>${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}°)</b></div><div class="row"><span>النوء</span><b>${nawMansion.nm} (${nawMansion.dNaw.toFixed(1)}°)</b></div><div class="row"><span>المحترق</span><b>${burntText}</b></div><div class="row"><span>أقرب منزلة</span><b>${res[0].nm} (${res[0].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثاني أقرب</span><b>${res[1].nm} (${res[1].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثالث أقرب</span><b>${res[2].nm} (${res[2].dMoon.toFixed(2)}°)</b></div></div>
-<div class="card"><h3>تقويم نجمي - المنازل 28</h3>${rows.map(r=>`<div class="row"><span>${String(r.i).padStart(2,'0')} ${r.nm}</span><b>${n360(r.lo).toFixed(1)}° <span class="tags">${r.tag}</span></b></div>`).join('')}</div>
-<div class="small">تنبيه: الحسابات تقريبية وليست بديلا عن الرصد المباشر</div>`;
-document.getElementById('out').innerHTML=html;
-}
-if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{LAT=p.coords.latitude;LON=p.coords.longitude;CITY="موقعك الحالي";run()},()=>run(),{timeout:3000})}else run();
-</script>
+      <div class="table-responsive">
+        <table class="astro-table">
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>الحدث</th>
+              <th>النوع</th>
+              <th>ملاحظات الرصد</th>
+            </tr>
+          </thead>
+          <tbody id="events-2027-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MANSIONS_28 = [
+      "الشرطين", "البطين", "الثريا", "الدبران", "الهقعة", "الهنعة", "الذراع",
+      "النثرة", "الطرف", "الجبهة", "الزبرة", "الصرفة", "العواء", "السماك",
+      "الغفر", "الزبانا", "الإكليل", "القلب", "الشولة", "النعائم", "البلدة",
+      "سعد الذابح", "سعد بلع", "سعد السعود", "سعد الأخبية", "الفرغ المقدم",
+      "الفرغ المؤخر", "الرشاء"
+    ];
+
+    const ASTRO_EVENTS_2027 = [
+      { date: "2027-01-03", label: "3–4 يناير", title: "ذروة شهب الرباعيات", type: "meteor", note: "سماء مظلمة نسبيًا مع هلال متناقص." },
+      { date: "2027-02-06", label: "6 فبراير", title: "كسوف حلقي للشمس", type: "eclipse", note: "مساره الرئيسي خارج مصر (الأمريكتان/الأطلسي/غرب أفريقيا)." },
+      { date: "2027-02-11", label: "11 فبراير", title: "المشتري في التقابل", type: "opposition", note: "أفضل سطوع ورصد طوال الليل." },
+      { date: "2027-02-19", label: "19–20 فبراير", title: "تقابل المريخ وخسوف شبه ظلي", type: "eclipse", note: "المريخ في أوج سطوعه مع خسوف شبه ظلي مرصود في المنطقة." },
+      { date: "2027-07-18", label: "18 يوليو", title: "خسوف شبه ظلي للقمر", type: "eclipse", note: "تغيّر خفيف في لمعان القمر." },
+      { date: "2027-08-02", label: "2 أغسطس", title: "كسوف كلي للشمس (حدث العام)", type: "eclipse", note: "يعبر أجزاء من جنوب أوروبا وشمال أفريقيا ومصر والجزيرة العربية.", highlight: true },
+      { date: "2027-08-12", label: "12–13 أغسطس", title: "ذروة شهب البرشاويات", type: "meteor", note: "ذروة غزيرة في الساعات المتأخرة قبل الفجر." },
+      { date: "2027-08-17", label: "17 أغسطس", title: "خسوف شبه ظلي للقمر", type: "eclipse", note: "خسوف خافت مقارنة بالكسوف الكلي." },
+      { date: "2027-10-18", label: "18 أكتوبر", title: "زحل في التقابل", type: "opposition", note: "فرصة ممتازة لرؤية الحلقات عبر التلسكوب." },
+      { date: "2027-12-13", label: "13–14 ديسمبر", title: "ذروة شهب التوأميات", type: "meteor", note: "معدل مرتفع؛ ضوء القمر القريب من البدر قد يحدّ من الخافتة." }
+    ];
+
+    const TYPE_LABELS = {
+      eclipse: "كسوف / خسوف",
+      meteor: "شهب",
+      opposition: "تقابل"
+    };
+
+    function toJulianDay(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      return dt.getTime() / 86400000 + 2440587.5;
+    }
+
+    function estimateMoonInfo(dateStr) {
+      const jd = toJulianDay(dateStr);
+      const synodicMonth = 29.530588853;
+      const knownNewMoonJD = 2451550.1; // مرجع تقريبي
+      const age = (((jd - knownNewMoonJD) % synodicMonth) + synodicMonth) % synodicMonth;
+      const mansionIndex = Math.floor((age / synodicMonth) * 28) % 28;
+
+      let phase = "هلال متزايد";
+      if (age < 1.8 || age > 27.7) phase = "محاق";
+      else if (age < 6.4) phase = "هلال متزايد";
+      else if (age < 8.4) phase = "تربيع أول";
+      else if (age < 13.8) phase = "أحدب متزايد";
+      else if (age < 15.8) phase = "بدر";
+      else if (age < 21.2) phase = "أحدب متناقص";
+      else if (age < 23.2) phase = "تربيع أخير";
+      else phase = "هلال متناقص";
+
+      return {
+        mansion: `${MANSIONS_28[mansionIndex]} (${mansionIndex + 1}/28)`,
+        phase: `${phase} (~${age.toFixed(1)} يوم)`
+      };
+    }
+
+    let currentFilter = "all";
+
+    function renderMoonSummary(dateStr) {
+      const info = estimateMoonInfo(dateStr);
+      document.getElementById("mansion-out").textContent = info.mansion;
+      document.getElementById("phase-out").textContent = info.phase;
+    }
+
+    function renderEvents2027(filter = currentFilter) {
+      currentFilter = filter;
+      const tbody = document.getElementById("events-2027-tbody");
+      const todayISO = new Date().toISOString().slice(0, 10);
+
+      const nextEvent = ASTRO_EVENTS_2027.find((ev) => ev.date >= todayISO);
+      document.getElementById("next-event-out").textContent = nextEvent
+        ? `${nextEvent.label} — ${nextEvent.title}`
+        : "انتهت أحداث 2027 المسجلة";
+
+      const filtered = ASTRO_EVENTS_2027.filter((ev) => filter === "all" || ev.type === filter);
+
+      tbody.innerHTML = filtered.map((ev) => {
+        const isUpcoming = ev.date >= todayISO;
+        const isNext = nextEvent && nextEvent.date === ev.date && nextEvent.title === ev.title;
+        const classes = [
+          ev.highlight ? "event-highlight" : "",
+          isUpcoming ? "event-upcoming" : "event-past"
+        ].filter(Boolean).join(" ");
+
+        return `
+          <tr class="${classes}">
+            <td>${ev.label}</td>
+            <td>
+              <strong>${ev.title}</strong>
+              ${isNext ? '<span class="pill-next">القادم</span>' : ""}
+            </td>
+            <td><span class="badge badge-${ev.type}">${TYPE_LABELS[ev.type]}</span></td>
+            <td>${ev.note}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    const dateInput = document.getElementById("target-date");
+    const todayISO = new Date().toISOString().slice(0, 10);
+    dateInput.value = todayISO;
+
+    dateInput.addEventListener("change", () => renderMoonSummary(dateInput.value || todayISO));
+    document.getElementById("today-btn").addEventListener("click", () => {
+      dateInput.value = todayISO;
+      renderMoonSummary(todayISO);
+    });
+
+    document.querySelectorAll(".events-filters button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".events-filters button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderEvents2027(btn.dataset.filter);
+      });
+    });
+
+    document.getElementById("geo-btn").addEventListener("click", () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(4);
+          const lon = pos.coords.longitude.toFixed(4);
+          document.getElementById("location-meta").textContent =
+            `موقعك الحالي: ${lat}° شمالًا، ${lon}° شرقًا`;
+        },
+        () => {
+          document.getElementById("location-meta").textContent =
+            "تعذّر الوصول لـ GPS — الإبقاء على القاهرة (30.0444° شمالًا، 31.2357° شرقًا)";
+        }
+      );
+    });
+
+    renderMoonSummary(todayISO);
+    renderEvents2027("all");
+  </script>
 </body>
 </html>
