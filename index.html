@@ -12,6 +12,7 @@
     .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #2a3560}
     b{color:#fff}
     .small{font-size:12px;color:#9aa3c7;text-align:center}
+    .hint{font-size:11px;color:#9aa3c7;margin-top:6px}
     button{background:#ffd166;border:0;padding:10px 16px;border-radius:10px;font-weight:700;width:100%;cursor:pointer}
     .tags{color:#ffd166;font-size:12px;margin-right:6px}
     .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -34,9 +35,9 @@
   <button onclick="run()">🔄 تحديث الآن</button>
   <div id="out"></div>
 
-  <div class="card" id="events-2027-card">
-    <h3>🗓️ أحداث 2027 الفلكية والكسوفات</h3>
-    <div class="ev-warn">تنبيه: لا تنظر إلى الشمس مباشرة أثناء كسوفي 6 فبراير و2 أغسطس 2027 دون نظارات أو فلاتر معتمدة.</div>
+  <div class="card" id="events-card">
+    <h3 id="events-title">🗓️ الأحداث الفلكية والكسوفات (2027–2028)</h3>
+    <div class="ev-warn">تنبيه: لا تنظر إلى الشمس مباشرة أثناء الكسوفات دون نظارات أو فلاتر معتمدة.</div>
     <div class="filters" id="ev-filters">
       <button type="button" data-filter="all" class="active">الكل</button>
       <button type="button" data-filter="eclipse">كسوف وخسوف</button>
@@ -53,9 +54,10 @@
             <th>ملاحظات</th>
           </tr>
         </thead>
-        <tbody id="ev-2027-body"></tbody>
+        <tbody id="ev-body"></tbody>
       </table>
     </div>
+    <div class="hint">ملاحظة: شارة «القادم» تتابع أقرب حدث من تاريخ الجهاز عبر السنوات المضافة، و«-» في شروق القمر تعني عدم وجود عبور صاعد داخل نافذة اليوم المحلي.</div>
   </div>
 
   <script>
@@ -91,17 +93,20 @@
       let now=new Date(), jd=jdOf(now);
       let m=moonTopo(jd), s=sunAltAz(jd);
       let ascLon=ascendantLon(jd,s.eps);
+      let descLon=n360(ascLon+180);
       let el=Math.acos(Math.max(-1,Math.min(1,co(m.lat)*co(m.lon-s.sl))))*180/Math.PI, ill=(1-co(el))/2*100;
       let [hd,hm,hy]=hijri(now.getFullYear(),now.getMonth()+1,now.getDate());
       let [cd,cm,cy]=coptic(now.getFullYear(),now.getMonth()+1,now.getDate());
       let [sr,ss]=crossing("sun",now,-0.833), [mr,ms]=crossing("moon",now,-0.72);
       let transit=solarTransit(now);
       let mTransit=lunarTransit(now);
-      let rows=M.map(([nm,id],i)=>{let lo=starLon(id,m.T);let dMoon=adiff(m.ml,lo),dSun=adiff(s.sl,lo),dNaw=adiff(n360(s.sl+180),lo),dAsc=adiff(ascLon,lo);return {i:i+1,nm,id,lo,dMoon,dSun,dNaw,dAsc,tags:[]}});
+      let rows=M.map(([nm,id],i)=>{let lo=starLon(id,m.T);let dMoon=adiff(m.ml,lo),dSun=adiff(s.sl,lo),dNaw=adiff(n360(s.sl+180),lo),dAsc=adiff(ascLon,lo),dDesc=adiff(descLon,lo);return {i:i+1,nm,id,lo,dMoon,dSun,dNaw,dAsc,dDesc,tags:[]}});
       let res=[...rows].sort((a,b)=>a.dMoon-b.dMoon);
       let ascMansion=rows.reduce((a,b)=>b.dAsc<a.dAsc?b:a);
+      let descMansion=rows.reduce((a,b)=>b.dDesc<a.dDesc?b:a);
       let sunMansion=rows.reduce((a,b)=>b.dSun<a.dSun?b:a);
       let nawMansion=rows.reduce((a,b)=>b.dNaw<a.dNaw?b:a);
+      let isDawnWindow=(s.alt>-18&&s.alt<2);
       rows.forEach(r=>{
         if(r.dSun<=6.5)r.tags.push("محترق");
         else if(r.dSun<=13)r.tags.push("شمس");
@@ -112,33 +117,42 @@
       });
       let burnedList=rows.filter(r=>r.dSun<=6.5).sort((a,b)=>a.dSun-b.dSun);
       let burntText=burnedList.length?burnedList.map(r=>`${r.nm} (${r.dSun.toFixed(1)}°)`).join("، "):`${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}° - غير محترق)`;
-      let html=`<div class="card"><h3>الموقع والوقت</h3><div class="row"><span>الموقع</span><b>${CITY} - خط عرض ${LAT.toFixed(4)}° / خط طول ${LON.toFixed(4)}°</b></div><div class="row"><span>الوقت</span><b>${now.toLocaleTimeString('ar-EG')}</b></div><div class="row"><span>الميلادي</span><b>${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}</b></div><div class="row"><span>القبطي</span><b>${cd} ${CM[cm-1]} ${cy} ق</b></div><div class="row"><span>الهجري</span><b>${hd} ${HM[hm-1]} ${hy} هـ</b></div></div> <div class="card"><h3>☀️ الشمس</h3><div class="row"><span>الطول</span><b>${s.sl.toFixed(2)}°</b></div><div class="row"><span>الارتفاع</span><b>${s.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${s.az.toFixed(1)}° ${dir(s.az)}</b></div><div class="row"><span>الشروق</span><b>${fmt(sr)}</b></div><div class="row"><span>الغروب</span><b>${fmt(ss)}</b></div><div class="row"><span>عبور الزوال (الظهر)</span><b>${fmt(transit)}</b></div></div> <div class="card"><h3>🌙 القمر</h3><div class="row"><span>الارتفاع</span><b>${m.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${m.az.toFixed(1)}° ${dir(m.az)}</b></div><div class="row"><span>الطول البروجي</span><b>${m.ml.toFixed(2)}°</b></div><div class="row"><span>الإضاءة</span><b>${Math.round(ill)}%</b></div><div class="row"><span>شروق القمر</span><b>${fmt(mr)}</b></div><div class="row"><span>غروب القمر</span><b>${fmt(ms)}</b></div><div class="row"><span>عبور الزوال (القمر)</span><b>${fmt(mTransit)}</b></div></div> <div class="card"><h3>⭐ المنازل والنجوم</h3><div class="row"><span>الطالع الحقيقي</span><b>${ascMansion.nm} (${ascLon.toFixed(1)}° | فرق ${ascMansion.dAsc.toFixed(1)}°)</b></div><div class="row"><span>منزلة الشمس</span><b>${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}°)</b></div><div class="row"><span>النوء</span><b>${nawMansion.nm} (${nawMansion.dNaw.toFixed(1)}°)</b></div><div class="row"><span>المحترق</span><b>${burntText}</b></div><div class="row"><span>أقرب منزلة</span><b>${res[0].nm} (${res[0].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثاني أقرب</span><b>${res[1].nm} (${res[1].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثالث أقرب</span><b>${res[2].nm} (${res[2].dMoon.toFixed(2)}°)</b></div></div> <div class="card"><h3>تقويم نجمي - المنازل 28</h3>${rows.map(r=>`<div class="row"><span>${String(r.i).padStart(2,'0')} ${r.nm}</span><b>${n360(r.lo).toFixed(1)}° <span class="tags">${r.tag}</span></b></div>`).join('')}</div> <div class="small">تنبيه: الحسابات تقريبية وليست بديلا عن الرصد المباشر</div>`;
+      let descRow=isDawnWindow
+        ?`<div class="row"><span>الرقيب / الغارب (فجر)</span><b>${descMansion.nm} (${descLon.toFixed(1)}° | فرق ${descMansion.dDesc.toFixed(1)}°)</b></div>`
+        :"";
+      let html=`<div class="card"><h3>الموقع والوقت</h3><div class="row"><span>الموقع</span><b>${CITY} - خط عرض ${LAT.toFixed(4)}° / خط طول ${LON.toFixed(4)}°</b></div><div class="row"><span>الوقت</span><b>${now.toLocaleTimeString('ar-EG')}</b></div><div class="row"><span>الميلادي</span><b>${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}</b></div><div class="row"><span>القبطي</span><b>${cd} ${CM[cm-1]} ${cy} ق</b></div><div class="row"><span>الهجري</span><b>${hd} ${HM[hm-1]} ${hy} هـ</b></div></div> <div class="card"><h3>☀️ الشمس</h3><div class="row"><span>الطول</span><b>${s.sl.toFixed(2)}°</b></div><div class="row"><span>الارتفاع</span><b>${s.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${s.az.toFixed(1)}° ${dir(s.az)}</b></div><div class="row"><span>الشروق</span><b>${fmt(sr)}</b></div><div class="row"><span>الغروب</span><b>${fmt(ss)}</b></div><div class="row"><span>عبور الزوال (الظهر)</span><b>${fmt(transit)}</b></div></div> <div class="card"><h3>🌙 القمر</h3><div class="row"><span>الارتفاع</span><b>${m.alt.toFixed(1)}°</b></div><div class="row"><span>السمت</span><b>${m.az.toFixed(1)}° ${dir(m.az)}</b></div><div class="row"><span>الطول البروجي</span><b>${m.ml.toFixed(2)}°</b></div><div class="row"><span>الإضاءة</span><b>${Math.round(ill)}%</b></div><div class="row"><span>شروق القمر</span><b>${fmt(mr)}</b></div><div class="row"><span>غروب القمر</span><b>${fmt(ms)}</b></div><div class="row"><span>عبور الزوال (القمر)</span><b>${fmt(mTransit)}</b></div></div> <div class="card"><h3>⭐ المنازل والنجوم</h3><div class="row"><span>الطالع اللحظي (أفق شرقي)</span><b>${ascMansion.nm} (${ascLon.toFixed(1)}° | فرق ${ascMansion.dAsc.toFixed(1)}°)</b></div>${descRow}<div class="row"><span>منزلة الشمس</span><b>${sunMansion.nm} (${sunMansion.dSun.toFixed(1)}°)</b></div><div class="row"><span>النوء (مقابل الشمس)</span><b>${nawMansion.nm} (${nawMansion.dNaw.toFixed(1)}°)</b></div><div class="row"><span>المحترق</span><b>${burntText}</b></div><div class="row"><span>أقرب منزلة</span><b>${res[0].nm} (${res[0].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثاني أقرب</span><b>${res[1].nm} (${res[1].dMoon.toFixed(2)}°)</b></div><div class="row"><span>ثالث أقرب</span><b>${res[2].nm} (${res[2].dMoon.toFixed(2)}°)</b></div></div> <div class="card"><h3>تقويم نجمي - المنازل 28</h3>${rows.map(r=>`<div class="row"><span>${String(r.i).padStart(2,'0')} ${r.nm}</span><b>${n360(r.lo).toFixed(1)}° <span class="tags">${r.tag}</span></b></div>`).join('')}</div> <div class="small">تنبيه: الحسابات تقريبية وليست بديلا عن الرصد المباشر</div>`;
       document.getElementById('out').innerHTML=html;
-      renderEvents2027();
+      renderEvents();
     }
 
     const ASTRO_EVENTS_2027 = [
-      {date:"2027-01-03",label:"3–4 يناير",title:"ذروة شهب الرباعيات",type:"meteor",note:"سماء مظلمة نسبيًا مع هلال متناقص."},
-      {date:"2027-02-06",label:"6 فبراير",title:"كسوف حلقي للشمس",type:"eclipse",note:"مساره الرئيسي خارج مصر (الأمريكتان/الأطلسي/غرب أفريقيا)."},
-      {date:"2027-02-11",label:"11 فبراير",title:"المشتري في التقابل",type:"opposition",note:"أفضل سطوع ورصد طوال الليل."},
-      {date:"2027-02-19",label:"19–20 فبراير",title:"تقابل المريخ وخسوف شبه ظلي",type:"eclipse",note:"المريخ في أوج سطوعه مع خسوف شبه ظلي مرصود في المنطقة."},
-      {date:"2027-07-18",label:"18 يوليو",title:"خسوف شبه ظلي للقمر",type:"eclipse",note:"تغيّر خفيف في لمعان القمر."},
-      {date:"2027-08-02",label:"2 أغسطس",title:"كسوف كلي للشمس (حدث العام)",type:"eclipse",note:"يعبر أجزاء من جنوب أوروبا وشمال أفريقيا ومصر والجزيرة العربية.",highlight:true},
-      {date:"2027-08-12",label:"12–13 أغسطس",title:"ذروة شهب البرشاويات",type:"meteor",note:"ذروة غزيرة في الساعات المتأخرة قبل الفجر."},
-      {date:"2027-08-17",label:"17 أغسطس",title:"خسوف شبه ظلي للقمر",type:"eclipse",note:"خسوف خافت مقارنة بالكسوف الكلي."},
-      {date:"2027-10-18",label:"18 أكتوبر",title:"زحل في التقابل",type:"opposition",note:"فرصة ممتازة لرؤية الحلقات عبر التلسكوب."},
-      {date:"2027-12-13",label:"13–14 ديسمبر",title:"ذروة شهب التوأميات",type:"meteor",note:"معدل مرتفع؛ ضوء القمر القريب من البدر قد يحدّ من الخافتة."}
+      {date:"2027-01-03",label:"3–4 يناير 2027",title:"ذروة شهب الرباعيات",type:"meteor",note:"سماء مظلمة نسبيًا مع هلال متناقص."},
+      {date:"2027-02-06",label:"6 فبراير 2027",title:"كسوف حلقي للشمس",type:"eclipse",note:"مساره الرئيسي خارج مصر (الأمريكتان/الأطلسي/غرب أفريقيا)."},
+      {date:"2027-02-11",label:"11 فبراير 2027",title:"المشتري في التقابل",type:"opposition",note:"أفضل سطوع ورصد طوال الليل."},
+      {date:"2027-02-19",label:"19–20 فبراير 2027",title:"تقابل المريخ وخسوف شبه ظلي",type:"eclipse",note:"المريخ في أوج سطوعه مع خسوف شبه ظلي مرصود في المنطقة."},
+      {date:"2027-07-18",label:"18 يوليو 2027",title:"خسوف شبه ظلي للقمر",type:"eclipse",note:"تغيّر خفيف في لمعان القمر."},
+      {date:"2027-08-02",label:"2 أغسطس 2027",title:"كسوف كلي للشمس (حدث العام)",type:"eclipse",note:"يعبر أجزاء من جنوب أوروبا وشمال أفريقيا ومصر والجزيرة العربية.",highlight:true},
+      {date:"2027-08-12",label:"12–13 أغسطس 2027",title:"ذروة شهب البرشاويات",type:"meteor",note:"ذروة غزيرة في الساعات المتأخرة قبل الفجر."},
+      {date:"2027-08-17",label:"17 أغسطس 2027",title:"خسوف شبه ظلي للقمر",type:"eclipse",note:"خسوف خافت مقارنة بالكسوف الكلي."},
+      {date:"2027-10-18",label:"18 أكتوبر 2027",title:"زحل في التقابل",type:"opposition",note:"فرصة ممتازة لرؤية الحلقات عبر التلسكوب."},
+      {date:"2027-12-13",label:"13–14 ديسمبر 2027",title:"ذروة شهب التوأميات",type:"meteor",note:"معدل مرتفع؛ ضوء القمر القريب من البدر قد يحدّ من الخافتة."}
     ];
+    const ASTRO_EVENTS_2028 = [
+      {date:"2028-01-12",label:"12 يناير 2028",title:"خسوف جزئي للقمر",type:"eclipse",note:"أضف التفاصيل النهائية للرؤية المحلية حسب موقعك."},
+      {date:"2028-01-26",label:"26 يناير 2028",title:"كسوف حلقي للشمس",type:"eclipse",note:"يُحدَّث مساره النهائي عند اعتماد التقويم السنوي."},
+      {date:"2028-07-22",label:"22 يوليو 2028",title:"كسوف كلي للشمس",type:"eclipse",note:"يُحدَّث مساره النهائي عند اعتماد التقويم السنوي."}
+    ];
+    const ASTRO_EVENTS = [...ASTRO_EVENTS_2027, ...ASTRO_EVENTS_2028];
     const EV_LABELS = {eclipse:"كسوف / خسوف",meteor:"شهب",opposition:"تقابل"};
     let currentEvFilter = "all";
 
-    function renderEvents2027(filter=currentEvFilter){
+    function renderEvents(filter=currentEvFilter){
       currentEvFilter = filter;
-      const tbody = document.getElementById("ev-2027-body");
+      const tbody = document.getElementById("ev-body");
       if(!tbody) return;
       const todayISO = new Date().toISOString().slice(0,10);
-      const nextEv = ASTRO_EVENTS_2027.find(ev=>ev.date>=todayISO);
-      const list = ASTRO_EVENTS_2027.filter(ev=>filter==="all"||ev.type===filter);
+      const nextEv = ASTRO_EVENTS.find(ev=>ev.date>=todayISO);
+      const list = ASTRO_EVENTS.filter(ev=>filter==="all"||ev.type===filter);
       tbody.innerHTML = list.map(ev=>{
         const isNext = nextEv && nextEv.date===ev.date && nextEv.title===ev.title;
         const cls = [ev.highlight?"ev-hi":"", ev.date<todayISO?"ev-past":""].filter(Boolean).join(" ");
@@ -150,7 +164,7 @@
       btn.addEventListener("click",()=>{
         document.querySelectorAll("#ev-filters button").forEach(b=>b.classList.remove("active"));
         btn.classList.add("active");
-        renderEvents2027(btn.dataset.filter);
+        renderEvents(btn.dataset.filter);
       });
     });
 
